@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { ArrowLeft, Check, Copy, KeyRound, Link2, Loader2, LogOut, ShieldCheck, XCircle } from 'lucide-react'
+import { ArrowLeft, Cake, Check, Copy, KeyRound, Link2, Loader2, LogOut, ShieldCheck, XCircle } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 import {
   ApiError,
@@ -7,10 +7,12 @@ import {
   createGuestAccessCodeAsHost,
   fetchAdminSession,
   fetchAdminTokens,
+  fetchBirthday,
   formatTimestamp,
   loginAdmin,
   logoutAdmin,
   revokeAdminToken,
+  updateAdminBirthday,
 } from '../api/client'
 import type {
   AdminTokenList,
@@ -54,6 +56,11 @@ export function AdminPage() {
   const [panelError, setPanelError] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
 
+  const [honoreeName, setHonoreeName] = useState('')
+  const [birthdayDate, setBirthdayDate] = useState('')
+  const [isSavingBirthday, setIsSavingBirthday] = useState(false)
+  const [birthdaySaved, setBirthdaySaved] = useState(false)
+
   useEffect(() => {
     let mounted = true
     fetchAdminSession()
@@ -63,9 +70,11 @@ export function AdminPage() {
           setViewState('signed_out')
           return
         }
-        const loaded = await fetchAdminTokens()
+        const [loaded, birthdayInfo] = await Promise.all([fetchAdminTokens(), fetchBirthday()])
         if (!mounted) return
         setTokens(loaded)
+        setHonoreeName(birthdayInfo.honoreeName)
+        setBirthdayDate(birthdayInfo.birthdayDate)
         setViewState('signed_in')
       })
       .catch(() => {
@@ -94,8 +103,11 @@ export function AdminPage() {
     setLoginError(null)
     try {
       await loginAdmin(username.trim(), password)
-      const loaded = await fetchAdminTokens()
+      const [loaded, birthdayInfo] = await Promise.all([fetchAdminTokens(), fetchBirthday()])
       setTokens(loaded)
+      setHonoreeName(birthdayInfo.honoreeName)
+      setBirthdayDate(birthdayInfo.birthdayDate)
+      setBirthdaySaved(false)
       setPassword('')
       setViewState('signed_in')
     } catch (error) {
@@ -184,6 +196,37 @@ export function AdminPage() {
       }
     } finally {
       setIsBusy(false)
+    }
+  }
+
+  const handleSaveBirthdayDetails = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!honoreeName.trim() || !birthdayDate.trim()) {
+      setPanelError('Enter both a birthday name and date.')
+      return
+    }
+    setIsSavingBirthday(true)
+    setPanelError(null)
+    setBirthdaySaved(false)
+    try {
+      const updated = await updateAdminBirthday({
+        honoreeName: honoreeName.trim(),
+        birthdayDate: birthdayDate.trim(),
+      })
+      setHonoreeName(updated.honoreeName)
+      setBirthdayDate(updated.birthdayDate)
+      setBirthdaySaved(true)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        resetToSignedOut()
+        setLoginError('Your session expired. Sign in again.')
+      } else {
+        setPanelError(
+          error instanceof Error ? error.message : 'Could not save celebration details.'
+        )
+      }
+    } finally {
+      setIsSavingBirthday(false)
     }
   }
 
@@ -310,6 +353,75 @@ export function AdminPage() {
           </main>
         ) : (
           <main className="space-y-6">
+            <section className="rounded-[14px] border border-border-soft bg-paper p-6 shadow-[var(--shadow-polaroid-resting)] sm:p-8">
+              <div className="flex items-center gap-2 text-chocolate">
+                <Cake className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <h2 className="font-serif text-xl font-semibold text-espresso">
+                  Celebration details
+                </h2>
+              </div>
+              <p className="mt-1 text-sm leading-relaxed text-walnut">
+                Shown at the top of the birthday memory wall and host invite messages.
+              </p>
+
+              <form onSubmit={handleSaveBirthdayDetails} className="mt-5 grid gap-4 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+                <div>
+                  <label htmlFor="honoree-name-input" className="mb-1.5 block text-xs font-medium text-walnut">
+                    Birthday person&apos;s name
+                  </label>
+                  <input
+                    id="honoree-name-input"
+                    name="honoreeName"
+                    type="text"
+                    maxLength={80}
+                    value={honoreeName}
+                    onChange={(event) => {
+                      setHonoreeName(event.target.value)
+                      if (birthdaySaved) setBirthdaySaved(false)
+                    }}
+                    placeholder="Maya"
+                    className="h-10 w-full rounded-[8px] border border-border-strong bg-cream/60 px-3.5 text-sm text-espresso placeholder:text-caramel focus-visible:border-chocolate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate/25"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="birthday-date-input" className="mb-1.5 block text-xs font-medium text-walnut">
+                    Birthday date
+                  </label>
+                  <input
+                    id="birthday-date-input"
+                    name="birthdayDate"
+                    type="date"
+                    value={birthdayDate}
+                    onChange={(event) => {
+                      setBirthdayDate(event.target.value)
+                      if (birthdaySaved) setBirthdaySaved(false)
+                    }}
+                    className="h-10 w-full rounded-[8px] border border-border-strong bg-cream/60 px-3 text-sm text-espresso tabular-nums focus-visible:border-chocolate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate/25"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  isDisabled={isSavingBirthday}
+                  className="h-10 rounded-[8px] bg-chocolate px-5 text-sm font-medium text-paper transition-colors duration-150 hover:bg-espresso data-[disabled=true]:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate"
+                >
+                  {isSavingBirthday ? 'Saving…' : 'Save details'}
+                </Button>
+              </form>
+
+              {birthdaySaved ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-sage"
+                >
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Saved celebration details.</span>
+                </p>
+              ) : null}
+            </section>
+
             <section className="rounded-[14px] border border-border-soft bg-paper p-6 shadow-[var(--shadow-polaroid-resting)] sm:p-8">
               <h1 className="font-serif text-2xl font-semibold tracking-[-0.015em] text-espresso sm:text-[1.9rem]">
                 Token management

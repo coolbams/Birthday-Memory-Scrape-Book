@@ -81,6 +81,52 @@ Then open `http://localhost:5174/`.
 - Behind a reverse proxy (Nginx, Caddy, Render, Fly.io, etc.), run Uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy-ip>` so per-guest rate limits use real client IPs instead of the proxy's loopback address.
 - Persisted SQLite data (`data/birthday.db`) and uploaded images (`data/uploads/`) live under `/data/` (ignored by Git). On startup, `init_db` runs idempotent column migrations automatically.
 
+## Deploying to Fly.io
+
+The repository includes [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerignore), and [`fly.toml`](fly.toml) configured as a single-machine service with a persistent `/data` volume (`birthday_data`) for SQLite and uploaded photos.
+
+1. Install and sign in to `flyctl`, then create the app and volume without deploying yet (`app` in [`fly.toml`](fly.toml) must be globally unique on Fly.io):
+
+   ```bash
+   fly launch --no-deploy --copy-config
+   ```
+
+2. Set your required runtime secrets (startup fails when `BIRTHDAY_COOKIE_SECURE=true` if defaults remain):
+
+   ```bash
+   fly secrets set \
+     BIRTHDAY_SECRET_KEY="$(openssl rand -hex 32)" \
+     BIRTHDAY_ADMIN_USERNAME="admin" \
+     BIRTHDAY_ADMIN_PASSWORD="choose-a-strong-password"
+   ```
+
+   Optionally customize celebration metadata before first boot:
+
+   ```bash
+   fly secrets set \
+     BIRTHDAY_DEFAULT_TITLE="Happy Birthday" \
+     BIRTHDAY_DEFAULT_HONOREE="Maya" \
+     BIRTHDAY_DEFAULT_DATE="2026-12-03"
+   ```
+
+3. Deploy a single machine (`--ha=false` keeps 1 machine bound to the SQLite volume):
+
+   ```bash
+   fly deploy --ha=false
+   ```
+
+### Auto-Deploy via GitHub Actions
+
+Pushes to `main` automatically deploy after CI tests pass when `FLY_API_TOKEN` is configured in GitHub:
+
+1. Generate a scoped Fly deploy token:
+
+   ```bash
+   fly tokens create deploy -x 999999h -a birthday-memory-scrapbook
+   ```
+
+2. Add the output as a repository secret named `FLY_API_TOKEN` under GitHub **Settings -> Secrets and variables -> Actions**.
+
 ## Testing & Verification
 
 ```bash
@@ -97,6 +143,9 @@ npm --prefix frontend run lint
 ```text
 .
 ├── .env.example                 # Environment variable template
+├── .dockerignore                # Excluded paths for container builds
+├── Dockerfile                   # Multi-stage Node + uv single-service build
+├── fly.toml                     # Fly.io app, volume mount & HTTP health check
 ├── pyproject.toml               # Python dependencies & metadata
 ├── src/birthday_webpage/
 │   ├── app.py                   # FastAPI routes, auth cookies, upload & SPA serving

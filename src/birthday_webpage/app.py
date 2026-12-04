@@ -31,6 +31,7 @@ from .schemas import (
     AdminTokenListResponse,
     AdminTokenSummaryResponse,
     BirthdayResponse,
+    BirthdayUpdateRequest,
     ContributionResponse,
     HostTokenClaimRequest,
     HostTokenCreateRequest,
@@ -200,6 +201,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         birthday = db.get(Birthday, application.state.birthday_id)
         if birthday is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Birthday not found.")
+        return BirthdayResponse(
+            id=birthday.id,
+            title=birthday.title,
+            honoree_name=birthday.honoree_name,
+            birthday_date=birthday.birthday_date,
+            created_at=birthday.created_at,
+        )
+
+    @application.post(
+        "/api/admin/birthday",
+        response_model=BirthdayResponse,
+        dependencies=[Depends(require_admin_session)],
+    )
+    def update_birthday_details(
+        payload: BirthdayUpdateRequest,
+        db: Session = Depends(get_db),
+    ) -> BirthdayResponse:
+        birthday = db.get(Birthday, application.state.birthday_id)
+        if birthday is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Birthday not found.")
+        birthday.honoree_name = payload.honoree_name
+        birthday.birthday_date = payload.birthday_date
+        db.commit()
+        db.refresh(birthday)
         return BirthdayResponse(
             id=birthday.id,
             title=birthday.title,

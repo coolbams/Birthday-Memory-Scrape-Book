@@ -56,7 +56,7 @@ async function fetchInitialBundle() {
 
 export function App() {
   const [route] = useState<'wall' | 'host' | 'admin'>(getCurrentRoute)
-  const [animationsEnabled, setAnimationsEnabled] = useState(getInitialMotionPreference)
+  const [animationsEnabled] = useState(getInitialMotionPreference)
   const [birthday, setBirthday] = useState<BirthdayInfo>(DEFAULT_BIRTHDAY)
   const [memories, setMemories] = useState<MemoryContribution[]>([])
   const [isLoadingMemories, setIsLoadingMemories] = useState(true)
@@ -195,7 +195,6 @@ export function App() {
             birthday={birthday}
             memories={memories}
             animationsEnabled={animationsEnabled}
-            onToggleAnimations={() => setAnimationsEnabled((prev) => !prev)}
             accessStatus={effectiveAccessStatus}
             isHost={isHost}
             onOpenAccessDialog={() => setIsAccessDialogOpen(true)}

@@ -1,7 +1,6 @@
 import { Cake, ChevronDown, KeyRound } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { AccessStatus, BirthdayInfo, MemoryContribution } from '../types/memory'
-import { AnimationToggle } from './AnimationToggle'
 import { BirthdayTypography } from './BirthdayTypography'
 import { Confetti } from './Confetti'
 import { MemoryWall } from './MemoryWall'
@@ -10,7 +9,6 @@ interface CelebrationSectionProps {
   birthday: BirthdayInfo
   memories: MemoryContribution[]
   animationsEnabled: boolean
-  onToggleAnimations: () => void
   accessStatus: AccessStatus
   isHost?: boolean
   onOpenAccessDialog: () => void
@@ -34,7 +32,6 @@ export function CelebrationSection({
   birthday,
   memories,
   animationsEnabled,
-  onToggleAnimations,
   accessStatus,
   isHost = false,
   onOpenAccessDialog,
@@ -79,7 +76,6 @@ export function CelebrationSection({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <AnimationToggle enabled={animationsEnabled} onToggle={onToggleAnimations} />
           {isHost ? (
             <a
               href="/host"
@@ -89,23 +85,16 @@ export function CelebrationSection({
               <span>Invite friends</span>
             </a>
           ) : null}
-          <button
-            type="button"
-            onClick={onOpenAccessDialog}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-soft bg-paper/85 px-3.5 text-xs font-medium text-chocolate transition-colors duration-150 hover:border-border-strong hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate focus-visible:ring-offset-2 focus-visible:ring-offset-cream sm:px-4 sm:text-sm"
-          >
-            {accessStatus === 'verified' ? (
-              <>
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sage" />
-                <span>Guest active</span>
-              </>
-            ) : (
-              <>
-                <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Invite code</span>
-              </>
-            )}
-          </button>
+          {accessStatus !== 'verified' ? (
+            <button
+              type="button"
+              onClick={onOpenAccessDialog}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-soft bg-paper/85 px-3.5 text-xs font-medium text-chocolate transition-colors duration-150 hover:border-border-strong hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate focus-visible:ring-offset-2 focus-visible:ring-offset-cream sm:px-4 sm:text-sm"
+            >
+              <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Invite code</span>
+            </button>
+          ) : null}
           <a
             href="#upload-memory"
             className="hidden h-9 items-center justify-center rounded-full border border-border-soft bg-paper/85 px-4 text-sm font-medium text-chocolate transition-colors duration-150 hover:border-border-strong hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate focus-visible:ring-offset-2 focus-visible:ring-offset-cream sm:inline-flex"

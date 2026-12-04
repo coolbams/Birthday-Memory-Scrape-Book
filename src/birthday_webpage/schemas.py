@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -22,6 +22,29 @@ class BirthdayResponse(BaseModel):
     @classmethod
     def _tz_created_at(cls, value: datetime) -> datetime:
         return _ensure_utc(value)
+
+
+class BirthdayUpdateRequest(BaseModel):
+    honoree_name: str
+    birthday_date: str
+
+    @field_validator("honoree_name")
+    @classmethod
+    def _validate_honoree_name(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed or len(trimmed) > 80:
+            raise ValueError("Birthday person name must be between 1 and 80 characters.")
+        return trimmed
+
+    @field_validator("birthday_date")
+    @classmethod
+    def _validate_birthday_date(cls, value: str) -> str:
+        trimmed = value.strip()
+        try:
+            date.fromisoformat(trimmed)
+        except ValueError as exc:
+            raise ValueError("Birthday date must use YYYY-MM-DD format.") from exc
+        return trimmed
 
 
 class AccessCodeCreateRequest(BaseModel):

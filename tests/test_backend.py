@@ -651,3 +651,46 @@ def test_serves_built_frontend_spa_and_blocks_traversal(tmp_path: Path) -> None:
         traversal = client.get("/../secret.txt")
         assert traversal.status_code == 404
         assert "TOP_SECRET" not in traversal.text
+
+
+def test_admin_can_update_birthday_details(tmp_path: Path) -> None:
+    app = create_app(make_settings(tmp_path, frontend_dist_dir=None))
+    with TestClient(app) as client:
+        # Unauthenticated update is rejected
+        unauth = client.post(
+            "/api/admin/birthday",
+            json={"honoree_name": "Zara", "birthday_date": "2026-12-20"},
+        )
+        assert unauth.status_code == 401
+
+        login_as_admin(client)
+
+        # Invalid name / date rejected with 422
+        assert (
+            client.post(
+                "/api/admin/birthday",
+                json={"honoree_name": "   ", "birthday_date": "2026-12-20"},
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "/api/admin/birthday",
+                json={"honoree_name": "Zara", "birthday_date": "not-a-date"},
+            ).status_code
+            == 422
+        )
+
+        # Valid update persists and is returned by GET /api/birthday
+        updated = client.post(
+            "/api/admin/birthday",
+            json={"honoree_name": "Zara", "birthday_date": "2026-12-20"},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["honoree_name"] == "Zara"
+        assert updated.json()["birthday_date"] == "2026-12-20"
+
+        fetched = client.get("/api/birthday")
+        assert fetched.status_code == 200
+        assert fetched.json()["honoree_name"] == "Zara"
+        assert fetched.json()["birthday_date"] == "2026-12-20"

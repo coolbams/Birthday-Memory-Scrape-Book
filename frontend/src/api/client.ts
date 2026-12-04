@@ -165,6 +165,26 @@ export async function fetchBirthday(): Promise<BirthdayInfo> {
   }
 }
 
+export async function updateAdminBirthday(payload: {
+  honoreeName: string
+  birthdayDate: string
+}): Promise<BirthdayInfo> {
+  const raw = await requestJson<RawBirthdayResponse>('/api/admin/birthday', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      honoree_name: payload.honoreeName,
+      birthday_date: payload.birthdayDate,
+    }),
+  })
+  return {
+    id: String(raw.id),
+    title: raw.title,
+    honoreeName: raw.honoree_name,
+    birthdayDate: raw.birthday_date,
+  }
+}
+
 export async function fetchContributions(): Promise<MemoryContribution[]> {
   const rawList = await requestJson<RawContributionResponse[]>('/api/contributions')
   return rawList.map(mapContribution)
