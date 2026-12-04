@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@import "@heroui/react/styles";
+
+@theme {
+  --color-cream: #F5EFE3;
+  --color-linen: #EDE4D3;
+  --color-paper: #FFFCF7;
+  --color-border-soft: #E3D7C5;
+  --color-border-strong: #CBBAA2;
+  --color-espresso: #2F211B;
+  --color-chocolate: #493226;
+  --color-walnut: #76543D;
+  --color-caramel: #A78361;
+  --color-champagne: #C8A97E;
+  --color-sage: #4B6B4F;
+  --color-sage-tint: #EEF3EC;
+  --color-rust: #9A3B2E;
+  --color-rust-tint: #F8ECE9;
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+
+  --shadow-polaroid-resting: 0 8px 18px rgba(47, 33, 27, 0.08), 0 2px 4px rgba(47, 33, 27, 0.05);
+  --shadow-polaroid-elevated: 0 16px 34px rgba(47, 33, 27, 0.14), 0 3px 8px rgba(47, 33, 27, 0.06);
+  --shadow-dialog: 0 24px 48px rgba(47, 33, 27, 0.18), 0 4px 10px rgba(47, 33, 27, 0.08);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background-color: var(--color-cream);
+    color: var(--color-espresso);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: rgba(73, 50, 38, 0.12);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--color-cream);
+    color: var(--color-espresso);
+    overflow-x: clip;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior-y: none;
+    }
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+.memory-wall-scroll {
+  scrollbar-width: none;
+  scrollbar-color: rgba(118, 84, 61, 0.28) transparent;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+.polaroid-tilt {
+  rotate: var(--card-rot, 0deg);
+}
+
+@media (min-width: 350px) and (max-width: 639px) {
+  .polaroid-tilt {
+    rotate: calc(var(--card-rot, 0deg) * 0.55);
+  }
+}
+
+
+/* Hide scrollbar but keep scrolling functional */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Firefox */
+.hide-scrollbar {
+  scrollbar-width: none;
+}
